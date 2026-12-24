@@ -1,0 +1,1 @@
+196785832992d060628bd4412dc8b17ffd2cdb2e173aff2e818a049db57ea6e7  ShouldICompact-v0.1.0-win-x64.zip
