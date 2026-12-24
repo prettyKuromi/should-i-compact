@@ -1,0 +1,11 @@
+*.exe
+*.pdb
+*.zip
+*.jsonl
+*.log
+*.sqlite*
+settings.json
+.vs/
+bin/
+obj/
+dist/
