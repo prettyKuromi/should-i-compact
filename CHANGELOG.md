@@ -1,4 +1,4 @@
-﻿# Unreleased
+﻿# v0.1.1 · Windows preview
 
 - The overlay and tray menu now default to English. Choose Simplified Chinese from the tray's Language menu. The preference is saved across launches.
 

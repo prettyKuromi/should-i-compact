@@ -4,7 +4,7 @@
 
 这个 Windows 托盘工具会跟随当前 Codex 会话，估算下一问有多少输入需要重新处理，帮你判断该继续、压缩还是新开。
 
-[English](README.md) · [下载 v0.1.0](https://github.com/prettyKuromi/should-i-compact/releases/tag/v0.1.0) · [隐私说明](PRIVACY.md) · [MIT](LICENSE)
+[English](README.md) · [下载 v0.1.1](https://github.com/prettyKuromi/should-i-compact/releases/tag/v0.1.1) · [隐私说明](PRIVACY.md) · [MIT](LICENSE)
 
 ![继续追问、建议压缩和新建会话三种状态](preview.png)
 
@@ -16,7 +16,7 @@
 
 ## 快速使用
 
-面向 Windows 11 x64、.NET Framework 4.8 和本地 Codex 桌面客户端。当前源码默认使用英文，已发布的 v0.1.0 仅支持简体中文。其他系统和纯远程会话未经验证。便携版未签名，可自行从源码编译。Should I Compact? 是独立第三方工具，与 OpenAI 无隶属或背书关系。请遵守适用条款和组织规则，只处理获授权的本地数据。
+面向 Windows 11 x64、.NET Framework 4.8 和本地 Codex 桌面客户端。默认使用英文，可在托盘菜单中切换为简体中文。其他系统和纯远程会话未经验证。便携版未签名，可自行从源码编译。Should I Compact? 是独立第三方工具，与 OpenAI 无隶属或背书关系。请遵守适用条款和组织规则，只处理获授权的本地数据。
 
 Windows 轻量缓存浮窗。双击 ShouldICompact.exe 启动，左键单击托盘图标隐藏或显示，右键打开设置。默认在 Codex 前台窗口右下角显示追问建议。上行显示建议与预计未缓存的 Token 数，k 表示千。下行显示上次实测和下次预测。数字四舍五入到整数百分比。
 

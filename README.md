@@ -4,7 +4,7 @@
 
 Keep the thread, run `/compact`, or start fresh? This Windows tray utility estimates how much of your next Codex prompt might be uncached, then shows a recommendation beside the chat.
 
-[简体中文](README.zh-CN.md) · [Download v0.1.0](https://github.com/prettyKuromi/should-i-compact/releases/tag/v0.1.0) · [Privacy](PRIVACY.md) · [MIT](LICENSE)
+[简体中文](README.zh-CN.md) · [Download v0.1.1](https://github.com/prettyKuromi/should-i-compact/releases/tag/v0.1.1) · [Privacy](PRIVACY.md) · [MIT](LICENSE)
 
 ![Three screenshots of the overlay recommending continuing, compacting and starting a fresh chat](preview.png)
 
@@ -22,7 +22,7 @@ That comparison leaves out the cost of explaining yesterday’s decisions again.
 2. Open a local chat and keep its sidebar entry visible. The overlay appears near the lower-right corner of the client.
 3. Read **Last** (实测) (the first model request of the latest turn) and **Next** (预测) (an estimate for the next one). Hover over the tray icon for token estimates.
 
-**Language** (source version) defaults to English. Right-click the tray icon and choose **Language → 简体中文** or **语言 → English**. The change takes effect immediately and is saved for future launches. Restoring defaults switches back to English. The v0.1.0 download is Chinese-only.
+**Language** defaults to English. Right-click the tray icon and choose **Language → 简体中文** or **语言 → English**. The change takes effect immediately and is saved for future launches. Restoring defaults switches back to English.
 
 Left-click the tray icon to toggle visibility. Right-click to pin the overlay, unlock dragging, choose a layout or change size and opacity. **Start at sign-in** (登录 Windows 时启动) enables launch at sign-in for your Windows user. It is off by default. Turn it off before moving or uninstalling the app.
 
