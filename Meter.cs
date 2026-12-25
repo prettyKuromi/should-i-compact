@@ -5,12 +5,15 @@ using System.Drawing.Imaging;
 
 static class Meter {
     const int Samples=3, Width=184, Height=76, MiniWidth=166, MiniHeight=42;
-    const int GuidanceHeight=21;
+    const int GuidanceHeight=21, EnglishExtra=24;
+    const string ChineseFont="Microsoft YaHei UI", EnglishFont="Segoe UI";
     const string Loading="···";
     static readonly Color Paper=Color.FromArgb(253,253,252), Charcoal=Color.FromArgb(34,35,38);
     // The outer four pixels are transparent and contain the drop shadow.
-    public static Size Measure(float scale,bool compact,bool guidance=false){
-        return new Size((int)Math.Ceiling((compact?MiniWidth:Width)*scale),(int)Math.Ceiling(((compact?MiniHeight:Height)+(guidance?GuidanceHeight:0))*scale));
+    public static Size Measure(float scale,Preferences p,bool guidance=false){
+        bool compact=p.Compact;
+        int width=(compact?MiniWidth:Width)+(p.Chinese?0:EnglishExtra);
+        return new Size((int)Math.Ceiling(width*scale),(int)Math.Ceiling(((compact?MiniHeight:Height)+(guidance?GuidanceHeight:0))*scale));
     }
     // Interpolate opacity and vertical offset only, never a fictional reading.
     public static float Progress(double fraction){
@@ -30,7 +33,7 @@ static class Meter {
     }
     // Draw a restrained edge to maintain contrast over arbitrary editor backgrounds.
     static void Surface(Graphics g,Preferences p,bool guidance){
-        Size size=Measure(1,p.Compact,guidance);
+        Size size=Measure(1,p,guidance);
         float radius=p.Compact?10:13;
         using(var shadow=new SolidBrush(Color.FromArgb(10,0,0,0))){
             for(int i=1;i<=3;i++)using(var path=Outline(size.Width,size.Height,radius,i))g.FillPath(shadow,path);
@@ -83,13 +86,16 @@ static class Meter {
         return value!=null && double.TryParse(value.TrimEnd('%'),out number)?Math.Round(number,MidpointRounding.AwayFromZero)+"%":value;
     }
     // Do not animate unchanged readings or carry stale numerals across chats.
-    static void Metric(Graphics g,bool mini,bool forecast,string value,string previous,float progress,Color ink,Color muted){
+    static void Metric(Graphics g,Preferences p,bool forecast,string value,string previous,float progress,Color ink,Color muted){
+        bool mini=p.Compact;
         string text=Label(value);
         if(previous==null || Label(previous)==text)progress=1;
         float y=mini?21:51;
         float x=mini?(forecast?103:37):(forecast?101:17);
-        Text(g,forecast?"预测":"实测",muted,"Microsoft YaHei UI",mini?10:11,x,y);
-        Text(g,text,Color.FromArgb((int)(255*progress),ink),"Segoe UI Semibold",mini?13:18,x+(mini?23:27),y-0.6f+3*(1-progress));
+        if(forecast && !p.Chinese)x+=EnglishExtra/2;
+        string label=p.Chinese?(forecast?"预测":"实测"):(forecast?"Next":"Last");
+        Text(g,label,muted,p.Chinese?ChineseFont:EnglishFont,mini?10:11,x,y);
+        Text(g,text,Color.FromArgb((int)(255*progress),ink),"Segoe UI Semibold",mini?13:18,x+(mini?23:27)+(p.Chinese?0:4),y-0.6f+3*(1-progress));
     }
     // The short estimate is intentionally distinct from the precise tray tooltip.
     static string Estimate(long tokens){
@@ -101,25 +107,33 @@ static class Meter {
         var muted=p.Dark?Color.FromArgb(177,180,187):Color.FromArgb(98,103,113);
         bool loading=first==Loading;
         Mark(g,p.Dark,advice.Light,p.Compact?21:25,p.Compact?21:23,loading,advice.RecommendNew);
+        bool zh=p.Chinese,crowded=advice.ContextPercent.HasValue;
+        string font=zh?ChineseFont:EnglishFont;
+        string caption=loading?(zh?"读取中":"Loading"):advice.Caption(zh);
+        string same=zh?(crowded?"续做先压缩":"续做直接问"):(crowded?"Or compact first":"Or keep going");
         if(!p.Compact){
-            Text(g,loading?"读取中":advice.Caption??"暂无预测",ink,"Microsoft YaHei UI",11.5f,39,23,false,true);
-            if(advice.RecommendNew)
-                Text(g,advice.Reason==null?"续做直接问":"续做先压缩",muted,"Microsoft YaHei UI",10,166,23,true);
-            else if(advice.Reason!=null || advice.HasEstimate)
-                Text(g,advice.Reason??"未缓存 ≈"+Estimate(advice.Uncached),muted,"Microsoft YaHei UI",10,166,23,true);
+            Text(g,caption,ink,font,11.5f,39,23,false,true);
+            string note=null;
+            if(advice.RecommendNew)note=same;
+            else if(crowded)note=(zh?"上下文约 ":"Context ")+advice.ContextPercent+"%";
+            else if(advice.HasEstimate)note=(zh?"未缓存 ≈":"Uncached ~")+Estimate(advice.Uncached);
+            if(note!=null)Text(g,note,muted,font,10,166+(zh?0:EnglishExtra),23,true);
         }
         if(advice.OfferNew){
-            string guidance="续做先压缩 · 换任务新开会话";
-            if(advice.RecommendNew)guidance=p.Compact?advice.Caption+(advice.Reason!=null?" · 续做先压缩":" · 续做可直接问"):
-                "未缓存  续聊 "+Estimate(advice.Uncached)+"  /  新开 "+Estimate(advice.Fresh);
-            Text(g,guidance,ink,"Microsoft YaHei UI",p.Compact?10:10.5f,p.Compact?12:17,p.Compact?45:77);
+            string guidance=zh?"续做先压缩 · 换任务新开会话":"Compact · New chat for new tasks";
+            if(advice.RecommendNew){
+                if(p.Compact)guidance=caption+" · "+(zh && !crowded?"续做可直接问":same);
+                else guidance=(zh?"未缓存  续聊 ":"Uncached: here ")+Estimate(advice.Uncached)+
+                    (zh?"  /  新开 ":" / new ")+Estimate(advice.FreshMedian.Value);
+            }
+            Text(g,guidance,ink,font,p.Compact?10:10.5f,p.Compact?12:17,p.Compact?45:77);
         }
-        Metric(g,p.Compact,false,first,oldFirst,progress,ink,muted);
-        Metric(g,p.Compact,true,next,oldNext,progress,ink,muted);
+        Metric(g,p,false,first,oldFirst,progress,ink,muted);
+        Metric(g,p,true,next,oldNext,progress,ink,muted);
     }
     // Supersample the complete surface once for both live rendering and previews.
     public static Bitmap Render(Preferences p,float scale,string first,string next,string oldFirst=null,string oldNext=null,float progress=1,Advice advice=default(Advice)){
-        var size=Measure(scale,p.Compact,advice.OfferNew);
+        var size=Measure(scale,p,advice.OfferNew);
         var output=new Bitmap(size.Width,size.Height,PixelFormat.Format32bppPArgb);
         using(var big=new Bitmap(size.Width*Samples,size.Height*Samples,PixelFormat.Format32bppPArgb)){
             using(var g=Graphics.FromImage(big)){

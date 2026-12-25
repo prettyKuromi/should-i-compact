@@ -28,8 +28,10 @@ enum Signal { Unknown, Green, Yellow, Orange, Red }
 
 struct Advice {
     public Signal Light;
-    public string Hint,Caption,Reason;
-    public long Uncached,Fresh;
+    public double? ContextPercent;
+    public long? FreshMedian;
+    public bool Available;
+    public long Uncached;
     public bool RecommendNew;
     public bool HasEstimate,OfferNew;
     const double ColdRate=0.20;
@@ -45,17 +47,24 @@ struct Advice {
         // Require enough headroom for a new prompt. Rebuilding the project context costs extra.
         bool recommend=expensive && hitRate<=ColdRate && fresh.HasValue && uncached>=2*fresh.Value;
         var light=critical?Signal.Red:recommend?Signal.Orange:crowded || expensive?Signal.Yellow:hitRate.HasValue?Signal.Green:Signal.Unknown;
-        string action;
-        if(recommend)action=critical?"优先新建会话":"建议新建会话";
-        else if(crowded)action=critical?"优先压缩":"建议压缩";
-        else action=expensive?"开销偏高":hitRate.HasValue?"继续追问":"暂无预测";
-        string same=crowded?"续做先 /compact":"续做可直接问";
-        string cost=hitRate.HasValue?String.Format("未缓存：续聊约 {0:N0}",uncached):"续聊估算不足";
-        string baseline=fresh.HasValue?String.Format("新开中位数 {0:N0}",fresh.Value):"新开样本不足";
-        string hint=(recommend?action+" · ":"")+cost+" · "+baseline+" · "+same;
-        return new Advice{Light=light,Uncached=uncached,HasEstimate=hitRate.HasValue,OfferNew=crowded || recommend,
-            RecommendNew=recommend,Fresh=fresh.GetValueOrDefault(),Caption=action,Hint=hint,
-            Reason=crowded?"上下文约 "+Math.Floor(used)+"%":null};
+        return new Advice{Available=true,Light=light,Uncached=uncached,HasEstimate=hitRate.HasValue,OfferNew=crowded || recommend,
+            RecommendNew=recommend,FreshMedian=fresh,ContextPercent=crowded?(double?)Math.Floor(used):null};
+    }
+    // Format on the UI thread so a language change also updates pending readings.
+    public string Caption(bool zh){
+        bool urgent=Light==Signal.Red;
+        if(RecommendNew)return zh?(urgent?"优先新建会话":"建议新建会话"):(urgent?"New chat now":"Start fresh");
+        if(ContextPercent.HasValue)return zh?(urgent?"优先压缩":"建议压缩"):(urgent?"Compact now":"Compact");
+        if(Uncached>=HighCost)return zh?"开销偏高":"High cost";
+        if(HasEstimate)return zh?"继续追问":"Keep going";
+        return zh?"暂无预测":"No forecast";
+    }
+    // Keep the token comparison short enough for the Windows tray.
+    public string Hint(bool zh){
+        string cost=HasEstimate?String.Format(zh?"未缓存：续聊约 {0:N0}":"Uncached ~{0:N0}",Uncached):(zh?"续聊估算不足":"No estimate");
+        string baseline=FreshMedian.HasValue?String.Format(zh?"新开中位数 {0:N0}":"New ~{0:N0}",FreshMedian.Value):(zh?"新开样本不足":"No baseline");
+        string same=ContextPercent.HasValue?(zh?"续做先 /compact":"/compact"):(zh?"续做可直接问":"Continue");
+        return (RecommendNew?Caption(zh)+" · ":"")+cost+" · "+baseline+" · "+same;
     }
 }
 class Stats {

@@ -3,9 +3,9 @@ using System.Drawing;
 using System.IO;
 using System.Web.Script.Serialization;
 
-// Only appearance and placement are stored. No thread identifiers or metrics.
+// Only language, appearance and placement are stored. No thread identifiers or metrics.
 class Preferences {
-    public bool Desktop, Movable, Dark, Compact;
+    public bool Desktop, Movable, Dark, Compact, Chinese;
     // Accept the previous saved layout key without writing it to new settings.
     public bool Rings {set{Compact=value;}}
     public string Monitor;

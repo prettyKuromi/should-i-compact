@@ -23,13 +23,17 @@ partial class PanelWindow {
         uint x,y;
         return GetDpiForMonitor(MonitorFromPoint(monitor.Bounds.Location,2),0,out x,out y)==0?x/96f:1;
     }
+    // Resolve menu and notification text from the current preferences.
+    string Local(string english,string chinese){
+        return options.Chinese?chinese:english;
+    }
     // WS_EX_TRANSPARENT passes mouse events through a layered window only when locked.
     void ApplyOptions(){
         int style=GetWindowLong(Handle,ExtendedStyle);
         SetWindowLong(Handle,ExtendedStyle,options.Movable?style&~Transparent:style|Transparent);
         Cursor=options.Movable?Cursors.SizeAll:Cursors.Default;
         scale=0;FollowWindow();
-        if(!options.Save())tray.ShowBalloonTip(3000,Product,"设置已应用，但未能保存到本机。",ToolTipIcon.Warning);
+        if(!options.Save())tray.ShowBalloonTip(3000,Product,Local("Settings applied but could not be saved.","设置已应用，但未能保存到本机。"),ToolTipIcon.Warning);
     }
     // The cursor remains anchored to the grabbed pixel until release.
     protected override void OnMouseDown(MouseEventArgs e){
@@ -77,18 +81,32 @@ partial class PanelWindow {
         parent.DropDownOpening+=delegate{item.Checked=active();};
         item.Click+=delegate{change();};
     }
+    // Rebuild after the click finishes so the active menu can close normally.
+    void SetLanguage(bool chinese){
+        options.Chinese=chinese;
+        UpdateHint(actual,currentAdvice);
+        ApplyOptions();
+        BeginInvoke((Action)delegate{
+            var previous=tray.ContextMenuStrip;
+            tray.ContextMenuStrip=BuildMenu();
+            previous.Dispose();
+        });
+    }
     // All changes take effect immediately without a separate settings dialog.
     ContextMenuStrip BuildMenu(){
         var menu=new ContextMenuStrip{ShowImageMargin=false,ShowCheckMargin=true};
         var visible=new ToolStripMenuItem();
-        var pin=new ToolStripMenuItem("桌面置顶");
-        var move=new ToolStripMenuItem("允许拖动");
-        var appearance=new ToolStripMenuItem("外观设置");
-        var zoom=new ToolStripMenuItem("显示大小");
-        var alpha=new ToolStripMenuItem("背景不透明度");
-        menu.Items.AddRange(new ToolStripItem[]{visible,new ToolStripSeparator(),pin,move,StartupOption(),appearance,zoom,alpha});
+        var pin=new ToolStripMenuItem(Local("Pin to desktop","桌面置顶"));
+        var move=new ToolStripMenuItem(Local("Allow dragging","允许拖动"));
+        var appearance=new ToolStripMenuItem(Local("Appearance","外观设置"));
+        var zoom=new ToolStripMenuItem(Local("Size","显示大小"));
+        var alpha=new ToolStripMenuItem(Local("Background opacity","背景不透明度"));
+        var language=new ToolStripMenuItem(Local("Language","语言"));
+        Choice(language,"English",()=>!options.Chinese,delegate{SetLanguage(false);});
+        Choice(language,"简体中文",()=>options.Chinese,delegate{SetLanguage(true);});
+        menu.Items.AddRange(new ToolStripItem[]{visible,new ToolStripSeparator(),pin,move,StartupOption(),appearance,zoom,alpha,language});
         menu.Opening+=delegate{
-            visible.Text=enabled?"隐藏浮窗":"显示浮窗";
+            visible.Text=enabled?Local("Hide overlay","隐藏浮窗"):Local("Show overlay","显示浮窗");
             pin.Checked=options.Desktop;move.Checked=options.Movable;
         };
         visible.Click+=delegate{ToggleVisible();};
@@ -99,11 +117,11 @@ partial class PanelWindow {
             ApplyOptions();
         };
         move.Click+=delegate{options.Movable=!options.Movable;ApplyOptions();};
-        Choice(appearance,"追问建议",()=>!options.Compact,delegate{options.Compact=false;ApplyOptions();});
-        Choice(appearance,"单行精简",()=>options.Compact,delegate{options.Compact=true;ApplyOptions();});
+        Choice(appearance,Local("Follow-up advice","追问建议"),()=>!options.Compact,delegate{options.Compact=false;ApplyOptions();});
+        Choice(appearance,Local("Compact view","单行精简"),()=>options.Compact,delegate{options.Compact=true;ApplyOptions();});
         appearance.DropDownItems.Add(new ToolStripSeparator());
-        Choice(appearance,"浅色",()=>!options.Dark,delegate{options.Dark=false;ApplyOptions();});
-        Choice(appearance,"深色",()=>options.Dark,delegate{options.Dark=true;ApplyOptions();});
+        Choice(appearance,Local("Light","浅色"),()=>!options.Dark,delegate{options.Dark=false;ApplyOptions();});
+        Choice(appearance,Local("Dark","深色"),()=>options.Dark,delegate{options.Dark=true;ApplyOptions();});
         foreach(int n in new[]{85,100,125,150}){
             int level=n;
             Choice(zoom,level+"%",()=>options.Zoom==level,delegate{options.Zoom=level;ApplyOptions();});
@@ -113,15 +131,15 @@ partial class PanelWindow {
             Choice(alpha,level+"%",()=>options.Alpha==level,delegate{options.Alpha=level;ApplyOptions();});
         }
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("重置位置",null,delegate{options.X=options.Y=1;options.Monitor=null;ApplyOptions();});
-        menu.Items.Add("恢复默认设置",null,delegate{options=new Preferences();foreground=new IntPtr(-1);ApplyOptions();});
+        menu.Items.Add(Local("Reset position","重置位置"),null,delegate{options.X=options.Y=1;options.Monitor=null;ApplyOptions();});
+        menu.Items.Add(Local("Restore defaults","恢复默认设置"),null,delegate{options=new Preferences();foreground=new IntPtr(-1);SetLanguage(false);});
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("退出",null,delegate{Application.Exit();});
+        menu.Items.Add(Local("Exit","退出"),null,delegate{Application.Exit();});
         return menu;
     }
     // Render the documented decisions with fixed examples, without reading personal chats.
     static void Preview(string path){
-        const int column=396,height=288;
+        const int column=416,height=288;
         using(var image=new Bitmap(3*column,height))
         using(var g=Graphics.FromImage(image))
         using(var title=new Font("Segoe UI Semibold",20,FontStyle.Regular,GraphicsUnit.Pixel))

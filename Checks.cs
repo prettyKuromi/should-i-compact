@@ -11,20 +11,23 @@ static class Checks {
         try{
             var cold=Advice.Estimate(120000,200000,0.05,12000);
             var full=Advice.Estimate(180000,200000,0.06,12500);
-            if(full.Caption!="优先新建会话" || full.Light!=Signal.Red || full.Uncached!=169200 ||
-               Advice.Estimate(180000,258400,0.06,12500).Caption!="建议新建会话" ||
-               Advice.Estimate(100000,200000,0.2,40000).Caption!="建议新建会话" ||
+            if(full.Caption(true)!="优先新建会话" || full.Light!=Signal.Red || full.Uncached!=169200 ||
+               Advice.Estimate(180000,258400,0.06,12500).Caption(true)!="建议新建会话" ||
+               Advice.Estimate(100000,200000,0.2,40000).Caption(true)!="建议新建会话" ||
                Advice.Estimate(100000,200000,0.21,12000).RecommendNew ||
                Advice.Estimate(180000,200000,0.98,12500).RecommendNew ||
-               cold.Caption!="建议新建会话" || cold.Light!=Signal.Orange || !cold.OfferNew || cold.Uncached!=114000 ||
+               cold.Caption(true)!="建议新建会话" || cold.Light!=Signal.Orange || !cold.OfferNew || cold.Uncached!=114000 ||
                Advice.Estimate(10000,200000,0.05,1000).OfferNew ||
                Advice.Estimate(120000,200000,0.05,80000).OfferNew ||
                Advice.Estimate(120000,200000,0.05).OfferNew ||
-               Advice.Estimate(160000,200000,0.99).Caption!="建议压缩" ||
+               Advice.Estimate(160000,200000,0.99).Caption(true)!="建议压缩" ||
                Advice.Estimate(180000,200000,null).Light!=Signal.Red ||
                Advice.Estimate(50000,200000,null).Light!=Signal.Unknown ||
                Catalog.Median(Enumerable.Range(1,10).Select(n=>(long)n*100))!=550 ||
                Catalog.Median(new long[]{1,2})!=null)throw new Exception("follow-up guidance");
+            if(full.Caption(false)!="New chat now" || cold.Caption(false)!="Start fresh" ||
+               !cold.Hint(false).Contains("Uncached") || !cold.Hint(true).Contains("未缓存") ||
+               new Advice().Caption(false)!="No forecast")throw new Exception("localized guidance");
             report.AppendLine("PASS cost comparison, context pressure, missing samples");
             if(Meter.Progress(0)!=0 || Meter.Progress(0.5)!=0.875f || Meter.Progress(1.2)!=1)
                 throw new Exception("transition timing");
@@ -34,21 +37,23 @@ static class Checks {
                     if(a.GetPixel(x,y)!=b.GetPixel(x,y))throw new Exception("previous chat leaked into loading");
             }
             report.AppendLine("PASS transition timing and loading isolation");
-            var prefs=new Preferences{Movable=true,Desktop=true,Compact=true,Dark=true,Zoom=125,Alpha=75};
-            if(!Preferences.Decode("{\"Rings\": true}").Compact)throw new Exception("old layout preferences");
+            var prefs=new Preferences{Chinese=true,Movable=true,Desktop=true,Compact=true,Dark=true,Zoom=125,Alpha=75};
+            var legacy=Preferences.Decode("{\"Rings\": true}");
+            if(new Preferences().Chinese || legacy.Chinese || !legacy.Compact)throw new Exception("old layout preferences");
             var bounds=new System.Drawing.Rectangle(-1000,40,800,700);
             prefs.Move(bounds,new System.Drawing.Point(-800,390));
             var stored=Preferences.Decode(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(prefs));
-            if(!stored.Movable || !stored.Desktop || !stored.Dark || !stored.Compact || stored.Zoom!=125 || stored.Alpha!=75 ||
+            if(!stored.Chinese || !stored.Movable || !stored.Desktop || !stored.Dark || !stored.Compact || stored.Zoom!=125 || stored.Alpha!=75 ||
                 stored.Position(bounds)!=new System.Drawing.Point(-800,390))throw new Exception("settings round trip");
             stored.Move(bounds,new System.Drawing.Point(500,-200));
             if(stored.Position(bounds)!=new System.Drawing.Point(-200,40))throw new Exception("drag bounds");
             if(Preferences.Decode("{\"Zoom\":0}").Zoom!=100)throw new Exception("invalid scale");
+            foreach(bool chinese in new[]{false,true})
             foreach(float factor in new[]{0.85f,1f,1.25f,1.5f})
             foreach(bool compact in new[]{false,true})foreach(bool dark in new[]{false,true}){
-                prefs.Compact=compact;prefs.Dark=dark;
+                prefs.Chinese=chinese;prefs.Compact=compact;prefs.Dark=dark;
                 using(var image=Meter.Render(prefs,factor,"100.0%","0%",advice:Advice.Estimate(258400,258400,0)))
-                    if(image.Size!=Meter.Measure(factor,compact,true) || image.GetPixel(0,0).A!=0)throw new Exception("overlay geometry");
+                    if(image.Size!=Meter.Measure(factor,prefs,true) || image.GetPixel(0,0).A!=0)throw new Exception("overlay geometry");
             }
             report.AppendLine("PASS appearance, placement, preference round trip");
             var s=new Stats();
@@ -91,7 +96,7 @@ static class Checks {
             var live=c.Read(id);
             if(live.First==null)throw new Exception("missing first request");
             var advice=Advice.Estimate(live.LastInput,live.ContextWindow,c.Predict(live.IdleMinutes(t),out info),c.FreshMedian);
-            report.AppendLine(advice.Light+" "+live.LastInput+"/"+live.ContextWindow+" "+advice.Hint);
+            report.AppendLine(advice.Light+" "+live.LastInput+"/"+live.ContextWindow+" "+advice.Hint(false));
             var count=live.Samples.Count;var offset=live.Offset;
             c.Read(id);
             if(live.Offset==offset && live.Samples.Count!=count)throw new Exception("duplicate samples");

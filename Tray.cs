@@ -141,7 +141,7 @@ partial class PanelWindow:Form {
             area=new Rectangle(pos,new Size(rect.right,rect.bottom));
         }
         float factor=dpi*options.Zoom/100f;
-        var size=Meter.Measure(factor,options.Compact,currentAdvice.OfferNew);
+        var size=Meter.Measure(factor,options,currentAdvice.OfferNew);
         int inset=(int)Math.Round(8*dpi);
         area.Inflate(-inset,-inset);
         if(dpi<=0 || area.Width<size.Width || area.Height<size.Height){Hide();return false;}
@@ -170,11 +170,16 @@ partial class PanelWindow:Form {
     void StopTransition(){
         frames.Stop();transition.Reset();oldFirst=oldNext=null;
     }
-    // A loading or unknown state never borrows an arc from the previous chat.
-    void Display(string first,string next,Advice advice=default(Advice)){
-        string hint=advice.Hint??(first==Loading?"正在读取会话":"暂无可用预测");
+    // Refresh the tooltip even if the underlying readings have not changed.
+    void UpdateHint(string first,Advice advice){
+        string hint=advice.Available?advice.Hint(options.Chinese):
+            (first==Loading?Local("Reading chat","正在读取会话"):Local("No forecast available","暂无可用预测"));
         if(hint.Length>63)hint=hint.Substring(0,62)+"…";
         if(tray.Text!=hint)tray.Text=hint;
+    }
+    // A loading or unknown state never borrows an arc from the previous chat.
+    void Display(string first,string next,Advice advice=default(Advice)){
+        UpdateHint(first,advice);
         if(first==actual && next==predicted && currentAdvice.Equals(advice))return;
         bool resized=currentAdvice.OfferNew!=advice.OfferNew;
         currentAdvice=advice;
@@ -246,16 +251,15 @@ partial class PanelWindow:Form {
     PanelWindow(){
         Text=Product;Icon=Gauge();ShowInTaskbar=false;TopMost=true;FormBorderStyle=FormBorderStyle.None;
         AutoScaleMode=AutoScaleMode.None;StartPosition=FormStartPosition.Manual;
-        tray.Icon=Icon;tray.Text=Product+" · 点击隐藏或显示";
-        var menu=BuildMenu();
-        tray.ContextMenuStrip=menu;
+        tray.Icon=Icon;tray.Text=Product+Local(" · Click to show or hide"," · 点击隐藏或显示");
+        tray.ContextMenuStrip=BuildMenu();
         tray.MouseClick+=delegate(object sender,MouseEventArgs e){
             if(e.Button==MouseButtons.Left)ToggleVisible();
         };
         frames.Tick+=delegate{PaintMetrics();};
         VisibleChanged+=delegate{if(!Visible)StopTransition();};
         follow.Tick+=delegate{FollowWindow();};
-        Application.ApplicationExit+=delegate{tray.Dispose();frames.Dispose();follow.Dispose();menu.Dispose();};
+        Application.ApplicationExit+=delegate{tray.ContextMenuStrip.Dispose();tray.Dispose();frames.Dispose();follow.Dispose();};
         Cursor=options.Movable?Cursors.SizeAll:Cursors.Default;
         tray.Visible=true;follow.Start();
     }

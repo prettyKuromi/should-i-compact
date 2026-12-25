@@ -8,7 +8,7 @@ Keep the thread, run `/compact`, or start fresh? This Windows tray utility estim
 
 ![Three screenshots of the overlay recommending continuing, compacting and starting a fresh chat](preview.png)
 
-*Rendered by the app with sample data. The interface is in Simplified Chinese.*
+*Rendered by the app with sample data. These screenshots show the Simplified Chinese option.*
 
 ## Same thread, different decision
 
@@ -20,9 +20,11 @@ That comparison leaves out the cost of explaining yesterday’s decisions again.
 
 1. Extract the portable ZIP to a permanent folder and launch **ShouldICompact.exe**. The executable is unsigned. You can also build it from source.
 2. Open a local chat and keep its sidebar entry visible. The overlay appears near the lower-right corner of the client.
-3. Read **实测** (the first model request of the latest turn) and **预测** (an estimate for the next one). Hover over the tray icon for token estimates. The current interface is in Simplified Chinese.
+3. Read **Last** (实测) (the first model request of the latest turn) and **Next** (预测) (an estimate for the next one). Hover over the tray icon for token estimates.
 
-Left-click the tray icon to toggle visibility. Right-click to pin the overlay, unlock dragging, choose a layout or change size and opacity. **登录 Windows 时启动** enables launch at sign-in for your Windows user. It is off by default. Turn it off before moving or uninstalling the app.
+**Language** (source version) defaults to English. Right-click the tray icon and choose **Language → 简体中文** or **语言 → English**. The change takes effect immediately and is saved for future launches. Restoring defaults switches back to English. The v0.1.0 download is Chinese-only.
+
+Left-click the tray icon to toggle visibility. Right-click to pin the overlay, unlock dragging, choose a layout or change size and opacity. **Start at sign-in** (登录 Windows 时启动) enables launch at sign-in for your Windows user. It is off by default. Turn it off before moving or uninstalling the app.
 
 ![Standard and compact overlays in light and dark themes](layouts.png)
 
